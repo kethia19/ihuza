@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_data.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/app_user.dart';
+import '../../models/enums.dart';
 import '../../models/startup.dart';
+import '../../providers/auth_providers.dart';
 import '../../providers/repository_providers.dart';
 
 /// A startup founder registers their venture here. The startup is created with
@@ -46,6 +48,9 @@ class _StartupOnboardingScreenState
         description: _description.text.trim(),
         sector: _sector,
         venturesLabAffiliated: _venturesLab,
+        // Startups are usable immediately. A formal "request verification"
+        // review flow is documented as a future improvement in the report.
+        verificationStatus: VerificationStatus.verified,
         createdBy: widget.user.uid,
         createdAt: DateTime.now(),
       );
@@ -70,7 +75,14 @@ class _StartupOnboardingScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Register your startup')),
+      appBar: AppBar(
+        title: const Text('Register your startup'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back to start',
+          onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24),

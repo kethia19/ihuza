@@ -5,9 +5,11 @@ import '../../core/theme/app_colors.dart';
 import '../../models/enums.dart';
 import '../../providers/application_providers.dart';
 import '../../providers/auth_providers.dart';
+import '../../providers/repository_providers.dart';
 import '../../providers/startup_providers.dart';
 import '../../widgets/opportunity_card.dart';
 import '../../widgets/status_badge.dart';
+import '../startup/edit_startup_screen.dart';
 
 /// Profile + account screen. Adapts to role: students see application stats and
 /// skills; startup admins see their venture's verification status.
@@ -62,7 +64,32 @@ class ProfileScreen extends ConsumerWidget {
               _StudentBody(ref: ref)
             else
               _StartupBody(ref: ref),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+
+            // Startup owners can edit or delete their venture.
+            if (user.isStartupAdmin) ...[
+              _MenuRow(
+                icon: Icons.edit_outlined,
+                label: 'Edit startup',
+                onTap: () {
+                  final startup = ref.read(myStartupProvider).asData?.value;
+                  if (startup != null) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => EditStartupScreen(startup: startup)),
+                    );
+                  }
+                },
+              ),
+              _MenuRow(
+                icon: Icons.delete_outline_rounded,
+                label: 'Delete startup',
+                danger: true,
+                onTap: () => _confirmDeleteStartup(context, ref),
+              ),
+            ],
+
+            const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
               icon: const Icon(Icons.logout_rounded, color: Colors.red),
@@ -75,6 +102,84 @@ class ProfileScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(16)),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteStartup(
+      BuildContext context, WidgetRef ref) async {
+    final startup = ref.read(myStartupProvider).asData?.value;
+    final user = ref.read(currentUserProvider).asData?.value;
+    if (startup == null || user == null) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete startup?'),
+        content: Text(
+            '“${startup.name}” and all of its opportunities will be permanently '
+            'removed. This cannot be undone.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child:
+                  const Text('Delete', style: TextStyle(color: Colors.red))),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    // Remove the startup + its opportunities, then detach it from the user and
+    // send them back to onboarding to register a new one if they wish.
+    await ref
+        .read(startupRepositoryProvider)
+        .deleteStartupCascade(startup.id);
+    await ref.read(userRepositoryProvider).updateUser(user.uid, {
+      'startupId': null,
+      'onboarded': false,
+    });
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = danger ? Colors.red : AppColors.textPrimary;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15)),
+            ),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textSecondary),
           ],
         ),
       ),

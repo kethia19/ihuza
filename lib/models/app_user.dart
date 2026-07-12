@@ -28,6 +28,10 @@ class AppUser {
   /// True once the user has completed onboarding (profile/startup setup).
   final bool onboarded;
 
+  /// ALU Ventures Lab reviewer. Admins can verify/reject pending startups.
+  /// Set on trusted staff accounts (in the demo, flipped in the console once).
+  final bool isAdmin;
+
   final DateTime createdAt;
 
   const AppUser({
@@ -42,6 +46,7 @@ class AppUser {
     this.startupId,
     this.savedOpportunities = const [],
     this.onboarded = false,
+    this.isAdmin = false,
     required this.createdAt,
   });
 
@@ -67,6 +72,7 @@ class AppUser {
       savedOpportunities:
           List<String>.from(data['savedOpportunities'] as List? ?? const []),
       onboarded: data['onboarded'] as bool? ?? false,
+      isAdmin: data['isAdmin'] as bool? ?? false,
       createdAt:
           (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
@@ -84,6 +90,7 @@ class AppUser {
         'startupId': startupId,
         'savedOpportunities': savedOpportunities,
         'onboarded': onboarded,
+        'isAdmin': isAdmin,
         'createdAt': Timestamp.fromDate(createdAt),
       };
 

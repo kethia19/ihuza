@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../models/app_user.dart';
 import '../../providers/startup_providers.dart';
 import '../applications/my_applications_screen.dart';
+import '../messages/conversations_screen.dart';
 import '../profile/profile_screen.dart';
 import '../startup/applicants_screen.dart';
 import '../startup/startup_dashboard_screen.dart';
@@ -40,8 +41,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: safeIndex,
         onDestinationSelected: (i) => setState(() => _index = i),
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.primarySoft,
         destinations: items,
       ),
     );
@@ -52,6 +51,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       const [
         DiscoveryScreen(),
         MyApplicationsScreen(),
+        ConversationsScreen(),
         ProfileScreen(),
       ],
       const [
@@ -63,6 +63,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             icon: Icon(Icons.description_outlined),
             selectedIcon: Icon(Icons.description_rounded),
             label: 'Applications'),
+        NavigationDestination(
+            icon: Icon(Icons.forum_outlined),
+            selectedIcon: Icon(Icons.forum_rounded),
+            label: 'Messages'),
         NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
@@ -81,6 +85,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ? const Center(
                 child: CircularProgressIndicator(color: AppColors.primary))
             : ApplicantsScreen(startupId: startupId),
+        const ConversationsScreen(),
         const ProfileScreen(),
       ],
       const [
@@ -92,6 +97,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             icon: Icon(Icons.people_outline_rounded),
             selectedIcon: Icon(Icons.people_rounded),
             label: 'Applicants'),
+        NavigationDestination(
+            icon: Icon(Icons.forum_outlined),
+            selectedIcon: Icon(Icons.forum_rounded),
+            label: 'Messages'),
         NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/formatting.dart';
 import '../../models/app_notification.dart';
 import '../../models/application.dart';
 import '../../models/enums.dart';
@@ -12,6 +11,7 @@ import '../../providers/repository_providers.dart';
 import '../../widgets/async_value_view.dart';
 import '../../widgets/opportunity_card.dart';
 import '../../widgets/status_badge.dart';
+import '../messages/chat_launcher.dart';
 
 /// The startup's applicant pipeline. Changing an applicant's status here writes
 /// to Firestore and the student's "My Applications" screen updates instantly —
@@ -46,6 +46,8 @@ class ApplicantsScreen extends ConsumerWidget {
                 application: apps[i],
                 onChangeStatus: (s) =>
                     _handleStatusChange(context, ref, apps[i], s),
+                onMessage: () =>
+                    openChatForApplication(context, ref, apps[i]),
               ),
             );
           },
@@ -126,10 +128,12 @@ class _ApplicantTile extends StatelessWidget {
   const _ApplicantTile({
     required this.application,
     required this.onChangeStatus,
+    required this.onMessage,
   });
 
   final Application application;
   final ValueChanged<ApplicationStatus> onChangeStatus;
+  final VoidCallback onMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -186,9 +190,8 @@ class _ApplicantTile extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              Text('Applied ${timeAgo(a.appliedAt)}',
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
+              // Reach out to the applicant directly.
+              _MessageButton(onTap: onMessage),
               const Spacer(),
               // Move the applicant to any pipeline stage.
               PopupMenuButton<ApplicationStatus>(
@@ -223,6 +226,40 @@ class _ApplicantTile extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Small "Message" pill reused on applicant tiles.
+class _MessageButton extends StatelessWidget {
+  const _MessageButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(30),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.chat_bubble_outline_rounded,
+                size: 15, color: AppColors.textPrimary),
+            SizedBox(width: 6),
+            Text('Message',
+                style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13)),
+          ],
+        ),
       ),
     );
   }

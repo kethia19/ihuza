@@ -32,4 +32,21 @@ class StartupRepository {
   Future<void> updateStartup(String id, Map<String, dynamic> data) {
     return _startups.doc(id).set(data, SetOptions(merge: true));
   }
+
+  /// Deletes a startup AND all of its opportunities in one atomic batch, so no
+  /// orphaned opportunities are left pointing at a startup that no longer
+  /// exists. Applications to those roles are left as historical records.
+  Future<void> deleteStartupCascade(String startupId) async {
+    final opps = await _db
+        .collection('opportunities')
+        .where('startupId', isEqualTo: startupId)
+        .get();
+
+    final batch = _db.batch();
+    for (final doc in opps.docs) {
+      batch.delete(doc.reference);
+    }
+    batch.delete(_startups.doc(startupId));
+    await batch.commit();
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/application_repository.dart';
 import '../services/auth_service.dart';
+import '../services/chat_repository.dart';
 import '../services/notification_repository.dart';
 import '../services/opportunity_repository.dart';
 import '../services/startup_repository.dart';
@@ -46,4 +47,8 @@ final applicationRepositoryProvider = Provider<ApplicationRepository>(
 
 final notificationRepositoryProvider = Provider<NotificationRepository>(
   (ref) => NotificationRepository(ref.watch(firestoreProvider)),
+);
+
+final chatRepositoryProvider = Provider<ChatRepository>(
+  (ref) => ChatRepository(ref.watch(firestoreProvider)),
 );

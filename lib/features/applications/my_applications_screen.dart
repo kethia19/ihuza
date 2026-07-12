@@ -11,6 +11,7 @@ import '../../providers/repository_providers.dart';
 import '../../widgets/async_value_view.dart';
 import '../../widgets/opportunity_card.dart';
 import '../../widgets/status_badge.dart';
+import '../messages/chat_launcher.dart';
 
 /// Shows the student's applications with a status filter. The list is a live
 /// Firestore stream, so when a startup shortlists or accepts them, the badge
@@ -80,6 +81,8 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                     itemBuilder: (_, i) => _ApplicationTile(
                       application: filtered[i],
                       onWithdraw: () => _withdraw(filtered[i]),
+                      onMessage: () =>
+                          openChatForApplication(context, ref, filtered[i]),
                     ),
                   );
                 },
@@ -102,9 +105,20 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
 }
 
 class _ApplicationTile extends StatelessWidget {
-  const _ApplicationTile({required this.application, required this.onWithdraw});
+  const _ApplicationTile({
+    required this.application,
+    required this.onWithdraw,
+    required this.onMessage,
+  });
   final Application application;
   final VoidCallback onWithdraw;
+  final VoidCallback onMessage;
+
+  /// Once a startup shows interest, the student can chat with them.
+  bool get _canMessage =>
+      application.status == ApplicationStatus.shortlisted ||
+      application.status == ApplicationStatus.interview ||
+      application.status == ApplicationStatus.accepted;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +184,37 @@ class _ApplicationTile extends StatelessWidget {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ],
+                if (_canMessage) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(30),
+                      onTap: onMessage,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.chat_bubble_outline_rounded,
+                                size: 15, color: AppColors.primary),
+                            SizedBox(width: 6),
+                            Text('Message startup',
+                                style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],

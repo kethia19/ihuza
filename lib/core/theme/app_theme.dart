@@ -22,8 +22,8 @@ class AppTheme {
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: base.colorScheme.copyWith(
-        primary: AppColors.primary,
-        secondary: AppColors.primary,
+        primary: AppColors.primary, // ALU navy
+        secondary: AppColors.accent, // ALU crimson accent
         surface: AppColors.surface,
         onPrimary: AppColors.textOnPrimary,
       ),
@@ -68,7 +68,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.accent, // ALU crimson action colour
           foregroundColor: AppColors.textOnPrimary,
           elevation: 0,
           minimumSize: const Size.fromHeight(54),
@@ -87,6 +87,32 @@ class AppTheme {
           fontSize: 12,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      // Bottom navigation: the SELECTED tab recolours to crimson inside a soft
+      // crimson pill, giving a clear "you are on this page" colour change when
+      // a nav icon is tapped.
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        indicatorColor: AppColors.accentSoft,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.accent
+                : AppColors.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.accent
+                : AppColors.textSecondary,
+          ),
+        ),
       ),
     );
   }

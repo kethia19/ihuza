@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatting.dart';
+import '../../models/app_notification.dart';
 import '../../models/application.dart';
 import '../../models/opportunity.dart';
 import '../../providers/application_providers.dart';
@@ -183,6 +184,10 @@ class _Details extends ConsumerWidget {
   Future<void> _openApplySheet(
       BuildContext context, WidgetRef ref, Opportunity o) async {
     final messageController = TextEditingController();
+    // Capture the messenger from the stable screen context up-front, so we
+    // never look up an inherited widget through `ref.context` across an async
+    // gap (that is what triggers the '_dependents.isEmpty' assertion).
+    final messenger = ScaffoldMessenger.of(context);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -218,10 +223,12 @@ class _Details extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () async {
-                  await _submitApplication(
-                      ref, o, messageController.text.trim());
-                  if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                onPressed: () {
+                  final text = messageController.text.trim();
+                  // Close the sheet immediately, then submit in the background
+                  // using the pre-captured messenger for feedback.
+                  Navigator.of(sheetContext).pop();
+                  _submitApplication(ref, o, text, messenger);
                 },
                 child: const Text('Submit application'),
               ),
@@ -234,7 +241,11 @@ class _Details extends ConsumerWidget {
   }
 
   Future<void> _submitApplication(
-      WidgetRef ref, Opportunity o, String message) async {
+    WidgetRef ref,
+    Opportunity o,
+    String message,
+    ScaffoldMessengerState messenger,
+  ) async {
     final user = ref.read(currentUserProvider).asData?.value;
     if (user == null) return;
 
@@ -251,14 +262,31 @@ class _Details extends ConsumerWidget {
       appliedAt: DateTime.now(),
     );
 
-    final messenger = ScaffoldMessenger.maybeOf(ref.context);
     try {
       await ref.read(applicationRepositoryProvider).apply(application);
-      messenger?.showSnackBar(
+
+      // Notify the startup's founder that a new application came in.
+      final startup =
+          await ref.read(startupRepositoryProvider).getStartup(o.startupId);
+      if (startup != null) {
+        await ref.read(notificationRepositoryProvider).send(
+              startup.createdBy,
+              AppNotification(
+                id: '',
+                title: 'New applicant',
+                body: '${user.fullName} applied to "${o.title}".',
+                type: NotificationType.applicationUpdate,
+                relatedId: o.id,
+                createdAt: DateTime.now(),
+              ),
+            );
+      }
+
+      messenger.showSnackBar(
         const SnackBar(content: Text('Application submitted 🎉')),
       );
     } catch (e) {
-      messenger?.showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('Could not apply: $e')),
       );
     }

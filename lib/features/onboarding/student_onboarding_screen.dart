@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_data.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/app_user.dart';
+import '../../providers/auth_providers.dart';
 import '../../providers/repository_providers.dart';
 
 /// Collects a student's profile so skill-matching and recommendations work.
@@ -63,7 +64,14 @@ class _StudentOnboardingScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Set up your profile')),
+      appBar: AppBar(
+        title: const Text('Set up your profile'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back to start',
+          onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24),

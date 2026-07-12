@@ -41,7 +41,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           fullName: _name.text,
           role: _role,
         );
-    if (!ok && mounted) {
+    if (!mounted) return;
+    if (ok) {
+      // Success: pop the pushed auth routes so the root AuthGate (now showing
+      // onboarding for the freshly-created user) becomes visible.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else {
       final err = ref.read(authControllerProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AuthService.messageFromError(err ?? ''))),

@@ -32,8 +32,15 @@ class AuthGate extends ConsumerWidget {
           loading: () => const _Splash(),
           error: (e, _) => _ErrorScreen(message: '$e'),
           data: (appUser) {
-            // Profile doc not yet written (brief moment right after signup).
-            if (appUser == null) return const _Splash();
+            // Profile doc missing. Normally a brief moment right after signup;
+            // if it persists (e.g. the profile write failed), offer a way out
+            // instead of an endless spinner.
+            if (appUser == null) {
+              return _Splash(
+                onSignOut: () =>
+                    ref.read(authControllerProvider.notifier).signOut(),
+              );
+            }
 
             // 3) Signed in but hasn't finished onboarding → role-based setup.
             if (!appUser.onboarded) {
@@ -52,7 +59,11 @@ class AuthGate extends ConsumerWidget {
 }
 
 class _Splash extends StatelessWidget {
-  const _Splash();
+  const _Splash({this.onSignOut});
+
+  /// When provided, a "Sign out" escape is shown under the spinner so a stuck
+  /// profile-load never becomes a dead end.
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +84,10 @@ class _Splash extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             const CircularProgressIndicator(color: AppColors.primary),
+            if (onSignOut != null) ...[
+              const SizedBox(height: 24),
+              TextButton(onPressed: onSignOut, child: const Text('Sign out')),
+            ],
           ],
         ),
       ),

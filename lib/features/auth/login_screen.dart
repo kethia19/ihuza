@@ -36,7 +36,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           email: _email.text,
           password: _password.text,
         );
-    if (!ok && mounted) {
+    if (!mounted) return;
+    if (ok) {
+      // Success: pop back to the root AuthGate, which now routes the signed-in
+      // user to onboarding or the home shell.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else {
       final err = ref.read(authControllerProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AuthService.messageFromError(err ?? ''))),

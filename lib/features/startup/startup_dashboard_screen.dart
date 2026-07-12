@@ -6,11 +6,13 @@ import '../../core/utils/formatting.dart';
 import '../../models/enums.dart';
 import '../../models/opportunity.dart';
 import '../../models/startup.dart';
+import '../../providers/notification_providers.dart';
 import '../../providers/opportunity_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/startup_providers.dart';
 import '../../widgets/async_value_view.dart';
 import '../../widgets/status_badge.dart';
+import '../notifications/notifications_screen.dart';
 import 'post_opportunity_screen.dart';
 
 /// The startup admin's home: manage posted roles. Posting is gated on
@@ -23,11 +25,29 @@ class StartupDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final startup = ref.watch(myStartupProvider).asData?.value;
 
+    final unread = ref.watch(unreadCountProvider);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('My Startup')),
-      floatingActionButton: (startup != null && startup.isVerified)
+      appBar: AppBar(
+        title: const Text('My Startup'),
+        actions: [
+          Badge(
+            isLabelVisible: unread > 0,
+            label: Text('$unread'),
+            child: IconButton(
+              tooltip: 'Notifications',
+              icon: const Icon(Icons.notifications_none_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      floatingActionButton: startup != null
           ? FloatingActionButton.extended(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.accent,
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
                     builder: (_) =>
@@ -69,8 +89,6 @@ class _Body extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 16),
-        if (!startup.isVerified) _VerificationBanner(status: startup.verificationStatus),
-        const SizedBox(height: 8),
         const Text('Your opportunities',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
@@ -81,7 +99,7 @@ class _Body extends ConsumerWidget {
               return const EmptyState(
                 icon: Icons.post_add_rounded,
                 title: 'No posts yet',
-                subtitle: 'Once verified, tap Post to publish your first role.',
+                subtitle: 'Tap Post to publish your first opportunity.',
               );
             }
             return Column(
@@ -137,47 +155,6 @@ class _Body extends ConsumerWidget {
     if (confirm == true) {
       await ref.read(opportunityRepositoryProvider).deleteOpportunity(o.id);
     }
-  }
-}
-
-class _VerificationBanner extends StatelessWidget {
-  const _VerificationBanner({required this.status});
-  final VerificationStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final pending = status == VerificationStatus.pending;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: pending ? AppColors.statusReviewBg : AppColors.statusClosedBg,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(pending ? Icons.hourglass_top_rounded : Icons.block_rounded,
-              color: pending
-                  ? AppColors.statusReviewFg
-                  : AppColors.statusClosedFg),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              pending
-                  ? 'Your startup is awaiting verification. You can post roles once an admin confirms your ALU Ventures Lab recognition.'
-                  : 'This startup was not recognised. Contact the ALU Ventures Lab team.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: pending
-                    ? AppColors.statusReviewFg
-                    : AppColors.statusClosedFg,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
