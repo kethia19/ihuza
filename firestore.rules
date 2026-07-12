@@ -1,0 +1,78 @@
+rules_version = '2';
+
+// Ihuza Firestore security rules.
+//
+// Paste these into Firebase Console → Firestore Database → Rules, then Publish.
+// They enforce the core trust model on the SERVER (not just the UI):
+//   • users edit only their own profile
+//   • only a startup's creator can manage it, and NO client can self-verify
+//   • only VERIFIED startups can post opportunities
+//   • applications are visible to the applying student and the target startup
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Is the signed-in user the creator of the given startup?
+    function ownsStartup(startupId) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/startups/$(startupId)).data.createdBy
+          == request.auth.uid;
+    }
+
+    function isStartupVerified(startupId) {
+      return get(/databases/$(database)/documents/startups/$(startupId))
+          .data.verificationStatus == 'verified';
+    }
+
+    // Users can read/write only their own profile document.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      // Notifications live under each user. The owner reads/updates/deletes
+      // their own; any signed-in user may CREATE one (so a startup can notify
+      // a student). In production this create would move to a Cloud Function
+      // so notifications can't be forged — see NotificationRepository docs.
+      match /notifications/{notifId} {
+        allow read, update, delete:
+          if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null;
+      }
+    }
+
+    // Startups: anyone signed in can read; only the creator can manage.
+    // Clients may NOT set/keep-changing verificationStatus — verification is
+    // performed by an admin from the Firebase Console (which bypasses rules).
+    match /startups/{startupId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.verificationStatus == 'pending';
+      allow update: if request.auth != null
+        && resource.data.createdBy == request.auth.uid
+        && request.resource.data.verificationStatus == resource.data.verificationStatus;
+      allow delete: if false;
+    }
+
+    // Opportunities: readable by all signed-in users; writable only by the
+    // owning startup, and creatable only if that startup is VERIFIED.
+    match /opportunities/{oppId} {
+      allow read: if request.auth != null;
+      allow create: if ownsStartup(request.resource.data.startupId)
+        && isStartupVerified(request.resource.data.startupId);
+      allow update, delete: if ownsStartup(resource.data.startupId);
+    }
+
+    // Applications: a student creates their own; both the student and the
+    // target startup can read; only the startup updates status; only the
+    // student can withdraw (delete).
+    match /applications/{appId} {
+      allow create: if request.auth != null
+        && request.resource.data.studentId == request.auth.uid;
+      allow read: if request.auth != null
+        && (resource.data.studentId == request.auth.uid
+            || ownsStartup(resource.data.startupId));
+      allow update: if ownsStartup(resource.data.startupId);
+      allow delete: if request.auth != null
+        && resource.data.studentId == request.auth.uid;
+    }
+  }
+}

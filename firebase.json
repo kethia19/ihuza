@@ -1,0 +1,24 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "ihuza-alu-2026",
+          "appId": "1:125149197119:android:12fb21563c04bb047dd98a",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "ihuza-alu-2026",
+          "configurations": {
+            "android": "1:125149197119:android:12fb21563c04bb047dd98a"
+          }
+        }
+      }
+    }
+  }
+}
